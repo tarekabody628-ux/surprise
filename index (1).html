@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Surprise ❤️</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#12153a}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  button{position:fixed;left:50%;top:55%;transform:translate(-50%,-50%);font-size:22px;padding:16px 30px;border:0;border-radius:40px;background:#e8305c;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="start">ابدأ المفاجأة ❤️</button>
+<audio id="song" src="song%20(2).wav" loop></audio>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W, H;
+function resize() {
+  const d = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+const LETTER = [
+  "Kol sana w enty tayba ya agmal haga fe 7ayaty ❤️",
+  "Kol youm ma3aky bykhali el donya ahla w btekhali 2alby mabsot",
+  "Rabena ykhaleky leya w nefdal 3alatol sawa ya 7abibty"
+];
+const photos = [];
+['photo2.jpg', 'phot3.jpeg', 'PHOT4.jpeg', 'PHOT5.jpeg'].forEach((name, i) => {
+  const im = new Image();
+  im.onload = () => photos[i] = im;
+  im.src = name;
+});
+
+let stage = 'wait', t = 0, last = 0;
+const rnd = (a, b) => a + Math.random() * (b - a);
+let sparks = [];
+const stars = Array.from({length: 60}, () => [Math.random(), Math.random()]);
+const rain = Array.from({length: 22}, () => ({x: Math.random(), y: Math.random(), s: rnd(.04, .1)}));
+let heartX = .5, dir = 1, hits = 0, pop = 0, arrow = null, aim = .5, winAt = 0;
+
+function go(s) { stage = s; t = 0; sparks = []; }
+document.getElementById('start').onclick = e => {
+  e.target.remove();
+  document.getElementById('song').play().catch(() => {});
+  go('game');
+};
+cv.addEventListener('pointermove', e => aim = e.clientX / W);
+cv.addEventListener('pointerdown', e => {
+  if (stage !== 'game' || arrow || hits >= 5) return;
+  aim = e.clientX / W;
+  arrow = {x: e.clientX, y: H - 130};
+});
+
+function burst(x, y) {
+  const c = ['#ffd75a', '#ff5f82', '#87c3ff', '#ff9bb9'][Math.random() * 4 | 0];
+  for (let i = 0; i < 40; i++) {
+    const a = rnd(0, 6.283), v = rnd(60, 260);
+    sparks.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c});
+  }
+}
+function circle(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }
+function box(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
+function line(pts, c, w) {
+  g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  g.stroke();
+}
+function heart(x, y, s, c) {
+  g.fillStyle = c; g.beginPath(); g.moveTo(x, y - s * .4);
+  g.bezierCurveTo(x - s * .8, y - s * 1.3, x - s * 1.8, y, x, y + s);
+  g.bezierCurveTo(x + s * 1.8, y, x + s * .8, y - s * 1.3, x, y - s * .4);
+  g.fill();
+}
+// draws one line of text, shrinking it to fit the screen
+function text(s, y, size, c) {
+  g.fillStyle = c; g.textAlign = 'center';
+  g.font = 'italic bold ' + size + 'px serif';
+  const w = g.measureText(s).width;
+  if (w > W - 24) g.font = 'italic bold ' + size * (W - 24) / w + 'px serif';
+  g.fillText(s, W / 2, y);
+}
+
+function person(x, y, girl) {
+  if (girl) box(x - 24, y - 66, 44, 72, '#54222e');
+  line([[x - 5, y + 14], [x - 7, y + 48]], '#2c3a5c', 8);
+  line([[x + 5, y + 14], [x + 7, y + 48]], '#445684', 8);
+  box(x - 14, y - 18, 28, 36, girl ? '#ee4870' : '#4e9ce0');
+  circle(x, y - 40, 22, '#fed2ac');
+  g.fillStyle = girl ? '#763444' : '#42261a';
+  g.beginPath(); g.arc(x, y - 44, 23, Math.PI, 0); g.fill();
+  const d = girl ? -1 : 1;
+  circle(x + d * 8, y - 40, 3, '#22141a');
+  line([[x + d * 4, y - 30], [x + d * 9, y - 28], [x + d * 13, y - 31]], '#a03c50', 2);
+}
+function bouquet(x, y) {
+  const f = [[-15,-20,'#ff789b'],[0,-31,'#e42448'],[15,-20,'#ffd65a'],[-7,-13,'#f5f0ff'],[8,-12,'#be82eb']];
+  f.forEach(p => line([[x, y + 16], [x + p[0], y + p[1]]], '#46a055', 2.5));
+  f.forEach(p => {
+    for (let k = 0; k < 5; k++) circle(x + p[0] + Math.cos(k * 1.257) * 5, y + p[1] + Math.sin(k * 1.257) * 5, 5, p[2]);
+    circle(x + p[0], y + p[1], 3, '#ffbe28');
+  });
+  g.fillStyle = '#ffe4c4'; g.beginPath();
+  g.moveTo(x - 18, y - 8); g.lineTo(x, y - 1); g.lineTo(x + 18, y - 8); g.lineTo(x + 4, y + 22); g.lineTo(x - 4, y + 22); g.fill();
+  heart(x, y + 9, 6, '#e12a54');
+}
+
+function game(dt) {
+  text('Edrabi el 2alb 5 marrat 3ashan teshofy el mofag2a', 60, 24, '#ffe082');
+  text('Hits: ' + hits + ' / 5', 95, 18, '#fff');
+  if (pop > 0) pop -= dt;
+  else if (hits < 5) {
+    heartX += dir * dt * (.35 + hits * .07);
+    if (heartX > .88) { heartX = .88; dir = -1; }
+    if (heartX < .12) { heartX = .12; dir = 1; }
+    heart(heartX * W, 170, 36, '#ee2e5c');
+  }
+  if (arrow) {
+    arrow.y -= 900 * dt;
+    if (pop <= 0 && Math.abs(arrow.x - heartX * W) < 42 && Math.abs(arrow.y - 170) < 35) {
+      burst(heartX * W, 170); hits++; pop = .6; arrow = null;
+      if (hits === 5) winAt = t + 1.8;
+    } else if (arrow.y < -80) arrow = null;
+  }
+  const bx = aim * W, by = H - 70;
+  g.strokeStyle = '#be7d41'; g.lineWidth = 6; g.beginPath();
+  g.moveTo(bx - 55, by); g.quadraticCurveTo(bx, by - 70, bx + 55, by); g.stroke();
+  line([[bx - 55, by], [bx + 55, by]], '#fff', 1.5);
+  if (hits < 5) {
+    const x = arrow ? arrow.x : bx, y = arrow ? arrow.y : H - 130;
+    line([[x, y], [x, y + 70]], '#f0e1be', 4);
+    line([[x - 9, y + 14], [x, y], [x + 9, y + 14]], '#fff', 4);
+    line([[x - 9, y + 72], [x, y + 58], [x + 9, y + 72]], '#ff789b', 4);
+  } else if (t > winAt) go('cake');
+}
+
+function cake() {
+  text("it's My BirthDay_18", 80, 34, '#fff');
+  const cx = W / 2; let y = H / 2 + 120;
+  [[260, 62], [200, 52], [140, 46]].forEach(([w, h], i) => {
+    y -= h;
+    const p = Math.min(1, Math.max(0, t * 1.4 - i));
+    if (!p) return;
+    const yy = y - (1 - p) ** 3 * 120;
+    box(cx - w / 2, yy, w, h, '#d68034'); box(cx - w / 2, yy, w, 9, '#f4f4f8'); box(cx - w / 2, yy + h - 10, w, 10, '#ac6024');
+  });
+  if (t > 2.5) {
+    box(cx - 4, y - 34, 8, 34, '#f2f2f6');
+    circle(cx + Math.sin(t * 8) * 2, y - 46, 8, '#ff9b28');
+    circle(cx + Math.sin(t * 8) * 2, y - 44, 4, '#fffaaf');
+  }
+  if (t > 8) go('letter');
+}
+
+function letter() {
+  const cx = W / 2, ground = H - 80, p = Math.min(1, t / 2.5);
+  const girlX = cx + 70, boyX = cx - 150 + (1 - (1 - p) ** 3) * 138;
+  person(girlX, ground, true);
+  person(boyX, ground, false);
+  if (p < 1) {
+    line([[boyX + 8, ground - 12], [boyX + 30, ground - 15]], '#fed2ac', 6);
+    bouquet(boyX + 36, ground - 22);
+    text("He's bringing flowers and a letter for you...", 64, 20, '#ebf0ff');
+    return;
+  }
+  line([[boyX + 8, ground - 12], [girlX - 45, ground - 15]], '#fed2ac', 6);
+  line([[girlX - 8, ground - 12], [girlX - 38, ground - 15]], '#fed2ac', 6);
+  bouquet(girlX - 41, ground - 17);
+
+  let chars = (t - 3) * 30, y = 135;
+  text('To my favorite person,', 85, 28, '#ffe082');
+  g.font = 'italic 20px serif';
+  LETTER.forEach(full => {
+    const rows = [''];
+    full.split(' ').forEach(word => {
+      const next = (rows[rows.length - 1] + ' ' + word).trim();
+      if (g.measureText(next).width > Math.min(W - 30, 700)) rows.push(word);
+      else rows[rows.length - 1] = next;
+    });
+    rows.forEach(r => {
+      g.font = 'italic 20px serif'; g.textAlign = 'center'; g.fillStyle = '#f8faff';
+      // reveal letter by letter without the line shifting
+      const n = Math.max(0, Math.floor(chars));
+      const left = cx - g.measureText(r).width / 2;
+      g.textAlign = 'left'; g.fillText(Array.from(r).slice(0, n).join(''), left, y);
+      chars -= Array.from(r).length; y += 30;
+    });
+    y += 10;
+  });
+  if (chars > 150) go('slides');
+}
+
+function slides() {
+  text("it's My BirthDay_18", 55, 30, '#ffe082');
+  const list = photos.filter(Boolean);
+  const captions = ['Sweetest Memories ✨', 'Always by Your Side ❤️', 'Happy 18th Birthday 🎉', 'Forever & Always 🌟'];
+  const i = Math.floor(t / 4), alpha = Math.min(1, (t % 4) / .8);
+  g.globalAlpha = alpha;
+  if (list.length) {
+    const im = list[i % list.length], s = Math.min((W - 40) / im.width, (H - 200) / im.height);
+    g.drawImage(im, (W - im.width * s) / 2, 85 + (H - 200 - im.height * s) / 2, im.width * s, im.height * s);
+  } else heart(W / 2, H / 2 - 20, Math.min(W, H) / 6, '#ee2e5c');
+  g.globalAlpha = 1;
+  text(captions[i % 4], H - 60, 24, '#fff5f8');
+}
+
+function frame(ms) {
+  const dt = Math.min(.05, (ms - last) / 1000); last = ms; t += dt;
+  g.fillStyle = '#171a42'; g.fillRect(0, 0, W, H);
+  stars.forEach(s => circle(s[0] * W, s[1] * H, 1, '#ffffff99'));
+  if (stage === 'letter' || stage === 'slides') rain.forEach(r => {
+    r.y = (r.y + r.s * dt) % 1;
+    heart(r.x * W, r.y * H, 8, '#ff5c8488');
+  });
+  if (stage !== 'wait' && stage !== 'game' && Math.random() < dt * 1.5) burst(rnd(.15, .85) * W, rnd(.1, .35) * H);
+  if (stage === 'game') game(dt);
+  if (stage === 'cake') cake();
+  if (stage === 'letter') letter();
+  if (stage === 'slides') slides();
+  sparks = sparks.filter(p => (p.life -= dt) > 0);
+  sparks.forEach(p => {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt;
+    g.globalAlpha = p.life; circle(p.x, p.y, 2 + 3 * p.life, p.c);
+  });
+  g.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
